@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0b0d" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Grok Chat</title>
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#141418; --panel2:#1c1c22; --panel3:#24242c;
+    --line:#2a2a32; --text:#f3f3f5; --muted:#9a9aa5; --muted2:#6f6f7a;
+    --accent:#ffffff; --danger:#ff6b6b; --ok:#4ade80;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+    overscroll-behavior:none;font-size:16px;line-height:1.5}
+  body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+  input,textarea,select{font:inherit;color:inherit}
+  .hidden{display:none!important}
+
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);
+    background:rgba(11,11,13,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);flex:0 0 auto;
+    padding-top:calc(10px + env(safe-area-inset-top))}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.2px;font-size:17px}
+  .mark{width:26px;height:26px;border-radius:8px;background:var(--text);color:#0b0b0d;
+    display:grid;place-items:center;font-size:15px;font-weight:700}
+  .spacer{flex:1}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--line);
+    border-radius:999px;background:var(--panel);font-size:13px;color:var(--muted);max-width:150px}
+  .chip b{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:17px}
+  .icon:active{background:var(--panel2)}
+
+  main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 8px}
+
+  .welcome{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8vh 8px 12px}
+  .welcome .big{width:64px;height:64px;border-radius:20px;background:linear-gradient(160deg,#fff,#c9c9d4);
+    color:#0b0b0d;display:grid;place-items:center;font-size:34px;font-weight:700;margin-bottom:18px}
+  .welcome h1{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:600;letter-spacing:-.4px}
+  .welcome p{margin:0;color:var(--muted);font-size:14.5px;max-width:330px}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:26px}
+  .chip-btn{border:1px solid var(--line);background:var(--panel);color:#d9d9e0;border-radius:14px;
+    padding:10px 13px;font-size:13.5px;text-align:left;line-height:1.35}
+
+  .msg{display:flex;gap:10px;margin:0 0 20px;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .msg .av{width:26px;height:26px;border-radius:8px;background:var(--panel3);color:#e7e7ee;
+    display:grid;place-items:center;font-size:13px;flex:0 0 auto;margin-top:2px}
+  .msg .body{min-width:0;flex:1}
+  .msg.user{justify-content:flex-end}
+  .msg.user .body{flex:0 1 auto;max-width:86%;background:var(--panel2);border-radius:18px;padding:11px 15px}
+  .msg .text{font-size:15.5px;word-wrap:break-word;overflow-wrap:anywhere}
+  .msg .text p{margin:0 0 10px}
+  .msg .text p:last-child{margin-bottom:0}
+  .msg .text h1,.msg .text h2,.msg .text h3{margin:16px 0 8px;line-height:1.3}
+  .msg .text h1{font-size:20px}.msg .text h2{font-size:18px}.msg .text h3{font-size:16.5px}
+  .msg .text ul,.msg .text ol{margin:0 0 10px;padding-left:22px}
+  .msg .text li{margin:3px 0}
+  .msg .text a{color:#8ab4ff}
+  .msg .text code{background:var(--panel3);border-radius:6px;padding:1.5px 5px;font-size:13.5px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .msg .text pre{background:#101014;border:1px solid var(--line);border-radius:12px;padding:12px 13px;
+    overflow-x:auto;margin:0 0 10px;position:relative}
+  .msg .text pre code{background:none;padding:0;font-size:13px;line-height:1.55;white-space:pre}
+  .msg .text blockquote{margin:0 0 10px;padding-left:12px;border-left:2px solid var(--line);color:var(--muted)}
+  .msg .text hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .msg .text table{border-collapse:collapse;margin:0 0 10px;font-size:14px}
+  .msg .text td,.msg .text th{border:1px solid var(--line);padding:6px 9px}
+  .acts{display:flex;gap:4px;margin-top:8px}
+  .acts button{font-size:12.5px;color:var(--muted2);padding:5px 9px;border-radius:8px;border:1px solid transparent}
+  .acts button:active{background:var(--panel)}
+  .err{border:1px solid #4b2226;background:#1e1214;color:#ffb4b4;border-radius:12px;padding:11px 13px;
+    font-size:13.5px;white-space:pre-wrap;word-break:break-word}
+  .typing{display:inline-flex;gap:4px;align-items:center;height:20px}
+  .typing i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+
+  .composer{flex:0 0 auto;padding:6px 14px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,var(--bg) 62%,rgba(11,11,13,0))}
+  .cwrap{max-width:780px;margin:0 auto}
+  .box{display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:24px;padding:7px 7px 7px 16px}
+  .box:focus-within{border-color:#3d3d48}
+  textarea#input{flex:1;resize:none;border:0;background:none;outline:none;padding:9px 0;max-height:150px;
+    min-height:24px;font-size:16px;line-height:1.45}
+  textarea#input::placeholder{color:var(--muted2)}
+  .send{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#0b0b0d;display:grid;
+    place-items:center;font-size:17px;font-weight:700;flex:0 0 auto;transition:opacity .15s}
+  .send[disabled]{opacity:.28}
+  .hint{text-align:center;font-size:11px;color:var(--muted2);padding:7px 0 0}
+
+  .sheet{position:fixed;inset:0;background:var(--bg);z-index:40;display:flex;flex-direction:column;
+    transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1)}
+  .sheet.open{transform:none}
+  .sheet header{border-bottom:1px solid var(--line)}
+  .sheet .sc{flex:1;overflow-y:auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
+  .sheet .sc>div{max-width:640px;margin:0 auto}
+  .sheet h2{font-size:22px;margin:0 0 4px;letter-spacing:-.3px}
+  .sheet .sub{color:var(--muted);font-size:13.5px;margin:0 0 22px}
+  label.f{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted2);
+    margin:18px 0 7px;font-weight:600}
+  input.t,textarea.t,select.t{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:12px 13px;font-size:15px;outline:none;appearance:none}
+  input.t:focus,textarea.t:focus,select.t:focus{border-color:#3d3d48}
+  textarea.t{min-height:84px;resize:vertical}
+  .note{font-size:12.5px;color:var(--muted2);margin:7px 0 0;line-height:1.45}
+  .note a{color:#8ab4ff;text-decoration:none}
+  .proved{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+  .proved button{border:1px solid var(--line);border-radius:999px;padding:8px 13px;font-size:13.5px;
+    color:#d5d5de;background:var(--panel)}
+  .proved button.on{background:var(--text);color:#0b0b0d;border-color:var(--text);font-weight:600}
+  .row{display:flex;gap:10px;margin-top:24px}
+  .btn{flex:1;border-radius:14px;padding:13px;font-size:15px;font-weight:600;text-align:center}
+  .btn.primary{background:var(--text);color:#0b0b0d}
+  .btn.ghost{background:var(--panel);border:1px solid var(--line);color:#d5d5de}
+  .btn.danger{background:none;border:1px solid #4b2226;color:#ff9b9b}
+  .status{margin-top:14px;font-size:13.5px;border-radius:10px;padding:10px 12px}
+  .status.ok{background:#0f1e14;color:#8ee3a8;border:1px solid #1f3d29}
+  .status.bad{background:#1e1214;color:#ffb4b4;border:1px solid #4b2226}
+
+  .hist{list-style:none;margin:0;padding:0}
+  .hist li{display:flex;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line)}
+  .hist .t{flex:1;min-width:0}
+  .hist .t b{display:block;font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist .t span{font-size:12px;color:var(--muted2)}
+  .hist .x{color:var(--muted2);padding:6px 8px;font-size:16px}
+  .imgwrap{margin:6px 0 10px}
+  .imgwrap img{max-width:100%;border-radius:14px;display:block;border:1px solid var(--line)}
+
+  .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:#26262f;color:#fff;padding:10px 16px;border-radius:999px;font-size:13.5px;opacity:0;
+    transition:.22s;z-index:80;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="mark">✦</span>Grok</div>
+  <div class="spacer"></div>
+  <button class="chip" id="modelChip" title="Model &amp; API settings"><b id="modelName">Set up</b> ▾</button>
+  <button class="icon" id="imgBtn" title="Create an image">🖼</button>
+  <button class="icon" id="histBtn" title="Chats">☰</button>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="welcome" id="welcome">
+      <div class="big">✦</div>
+      <h1>How can I help today?</h1>
+      <p id="welcomeSub">Add your AI key once and chat with Grok-style answers on this iPhone.</p>
+      <div class="chips" id="suggestions">
+        <button class="chip-btn" data-p="Explain quantum computing like I'm 15.">Explain quantum computing simply</button>
+        <button class="chip-btn" data-p="Write a warm, short message to reschedule a meeting tomorrow.">Write a reschedule message</button>
+        <button class="chip-btn" data-p="Give me a 7-day beginner workout plan with rest days.">7-day workout plan</button>
+        <button class="chip-btn" data-p="Find three smart ways to save money every month.">Money-saving ideas</button>
+      </div>
+    </section>
+    <div id="messages"></div>
+  </div>
+</main>
+
+<div class="composer">
+  <div class="cwrap">
+    <form class="box" id="form">
+      <textarea id="input" rows="1" placeholder="Ask anything…" enterkeyhint="send"></textarea>
+      <button class="send" id="send" type="submit" title="Send">↑</button>
+    </form>
+    <div class="hint">AI can make mistakes. Check important info.</div>
+  </div>
+</div>
+
+<!-- Settings -->
+<section class="sheet" id="settingsSheet" aria-hidden="true">
+  <header>
+    <button class="icon" data-close="settingsSheet">✕</button>
+    <div class="brand" style="font-size:16px">Settings</div>
+    <div class="spacer"></div>
+  </header>
+  <div class="sc"><div>
+    <h2>Connect your AI</h2>
+    <p class="sub">Grok Chat uses an OpenAI-compatible API. Paste a key from xAI, Groq, OpenRouter or OpenAI — it is stored only on this phone.</p>
+
+    <label class="f">Provider</label>
+    <div class="proved" id="providers">
+      <button data-prov="xai">xAI · Grok</button>
+      <button data-prov="groq">Groq · free tier</button>
+      <button data-prov="openrouter">OpenRouter</button>
+      <button data-prov="openai">OpenAI</button>
+      <button data-prov="custom">Custom</button>
+    </div>
+
+    <label class="f">API base URL</label>
+    <input class="t" id="baseUrl" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://api.x.ai/v1" />
+
+    <label class="f">API key</label>
+    <input class="t" id="apiKey" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="sk-…" />
+
+    <label class="f">Model</label>
+    <input class="t" id="model" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="grok-4" />
+    <p class="note" id="keyHint"></p>
+
+    <label class="f">Custom instructions</label>
+    <textarea class="t" id="system" placeholder="Optional: how should Grok answer? e.g. Be concise and friendly."></textarea>
+
+    <label class="f">Image model (optional)</label>
+    <input class="t" id="imageModel" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="grok-2-image-1212" />
+
+    <div class="row">
+      <button class="btn ghost" id="testBtn">Test connection</button>
+      <button class="btn primary" id="saveBtn">Save</button>
+    </div>
+    <div id="testStatus" class="status hidden"></div>
+  </div></div>
+</section>
+
+<!-- Images -->
+<section class="sheet" id="imageSheet" aria-hidden="true">
+  <header>
+    <button class="icon" data-close="imageSheet">✕</button>
+    <div class="brand" style="font-size:16px">Create an image</div>
+    <div class="spacer"></div>
+  </header>
+  <div class="sc"><div>
+    <h2>Describe the picture</h2>
+    <p class="sub" id="imageSub">Uses your connected provider's image model. Grok-style images with an xAI key.</p>
+    <textarea class="t" id="imagePrompt" placeholder="A neon cyberpunk cat on a rooftop at night, cinematic lighting"></textarea>
+    <div class="row"><button class="btn primary" id="genImageBtn">Generate</button></div>
+    <div id="imageResult" style="margin-top:18px"></div>
+  </div></div>
+</section>
+
+<!-- History -->
+<section class="sheet" id="histSheet" aria-hidden="true">
+  <header>
+    <button class="icon" data-close="histSheet">✕</button>
+    <div class="brand" style="font-size:16px">Chats</div>
+    <div class="spacer"></div>
+    <button class="icon" id="newChatBtn" title="New chat">＋</button>
+  </header>
+  <div class="sc"><div>
+    <ul class="hist" id="histList"></ul>
+  </div></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var STORE = 'grokchat.v1';
+  var PROVIDERS = {
+    xai:        {base:'https://api.x.ai/v1',          model:'grok-4',        image:'grok-2-image-1212', keys:'https://console.x.ai'},
+    groq:       {base:'https://api.groq.com/openai/v1', model:'llama-3.3-70b-versatile', image:'', keys:'https://console.groq.com/keys'},
+    openrouter: {base:'https://openrouter.ai/api/v1', model:'meta-llama/llama-3.3-70b-instruct:free', image:'', keys:'https://openrouter.ai/keys'},
+    openai:     {base:'https://api.openai.com/v1',    model:'gpt-4o-mini',   image:'gpt-image-1',      keys:'https://platform.openai.com/api-keys'},
+    custom:     {base:'',                             model:'',              image:'',                 keys:''}
+  };
+  var DEFAULT_SYSTEM = 'You are Grok, a helpful, witty and direct AI assistant. Answer clearly, use markdown when it helps, and keep answers focused.';
+
+  var el = function(id){ return document.getElementById(id); };
+  var state = load();
+  var busy = false;
+  var currentRequestId = 0;
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+  function defaults(){
+    return {
+      settings:{ baseUrl:'https://api.x.ai/v1', apiKey:'', model:'grok-4', imageModel:'grok-2-image-1212', system:'', provider:'xai' },
+      chats:[], currentId:null
+    };
+  }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(STORE);
+      if(!raw) return defaults();
+      var s = JSON.parse(raw);
+      var d = defaults();
+      s.settings = Object.assign(d.settings, s.settings || {});
+      s.chats = Array.isArray(s.chats) ? s.chats : [];
+      return s;
+    }catch(e){ return defaults(); }
+  }
+
+  function save(){
+    try{
+      if(state.chats.length > 40) state.chats = state.chats.slice(0,40);
+      localStorage.setItem(STORE, JSON.stringify(state));
+    }catch(e){}
+  }
+
+  function current(){
+    var c = state.chats.filter(function(x){ return x.id === state.currentId; })[0];
+    if(!c){ c = { id:uid(), title:'New chat', ts:Date.now(), messages:[] }; state.chats.unshift(c); state.currentId = c.id; }
+    return c;
+  }
+
+  function toast(text){
+    var t = el('toast'); t.textContent = text; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- markdown ---------- */
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function inline(s){
+    s = s.replace(/`([^`\n]+)`/g, function(_,c){ return '<code>' + c + '</code>'; });
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+    return s;
+  }
+  function md(src){
+    var text = String(src || '').replace(/\r\n/g,'\n');
+    var out = [];
+    var lines = text.split('\n');
+    var i = 0;
+    while(i < lines.length){
+      var line = lines[i];
+      var fence = line.match(/^```(\w*)/);
+      if(fence){
+        var buf = [];
+        i++;
+        while(i < lines.length && !/^```/.test(lines[i])){ buf.push(lines[i]); i++; }
+        i++;
+        out.push('<pre><code>' + esc(buf.join('\n')) + '</code></pre>');
+        continue;
+      }
+      if(/^\s*$/.test(line)){ i++; continue; }
+      var h = line.match(/^(#{1,3})\s+(.*)$/);
+      if(h){ out.push('<h' + h[1].length + '>' + inline(esc(h[2])) + '</h' + h[1].length + '>'); i++; continue; }
+      if(/^>\s?/.test(line)){
+        var q = [];
+        while(i < lines.length && /^>\s?/.test(lines[i])){ q.push(lines[i].replace(/^>\s?/,'')); i++; }
+        out.push('<blockquote>' + inline(esc(q.join(' '))) + '</blockquote>');
+        continue;
+      }
+      if(/^(-{3,}|\*{3,})$/.test(line.trim())){ out.push('<hr>'); i++; continue; }
+      if(/^\s*([-*+]|\d+[.)])\s+/.test(line)){
+        var ordered = /^\s*\d+[.)]\s+/.test(line);
+        var items = [];
+        while(i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])){
+          items.push('<li>' + inline(esc(lines[i].replace(/^\s*([-*+]|\d+[.)])\s+/,''))) + '</li>');
+          i++;
+        }
+        out.push('<' + (ordered?'ol':'ul') + '>' + items.join('') + '</' + (ordered?'ol':'ul') + '>');
+        continue;
+      }
+      var para = [];
+      while(i < lines.length && !/^\s*$/.test(lines[i]) && !/^```/.test(lines[i]) && !/^(#{1,3})\s+/.test(lines[i])
+            && !/^>\s?/.test(lines[i]) && !/^\s*([-*+]|\d+[.)])\s+/.test(lines[i])){ para.push(lines[i]); i++; }
+      out.push('<p>' + inline(esc(para.join('\n'))).replace(/\n/g,'<br>') + '</p>');
+    }
+    return out.join('\n');
+  }
+
+  /* ---------- transport ---------- */
+  function hasNative(){ return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.api); }
+
+  var pendingNative = {};
+
+  window.__apiChunk = function(id, text){
+    var p = pendingNative[id]; if(p && p.onChunk) p.onChunk(text);
+  };
+  window.__apiEnd = function(id, status, error){
+    var p = pendingNative[id]; if(!p) return;
+    delete pendingNative[id];
+    if(p.onEnd) p.onEnd(status, error || '');
+  };
+
+  function request(opts){
+    // opts: {url, headers, body, onChunk, onEnd}
+    if(hasNative()){
+      var id = 'r' + uid();
+      pendingNative[id] = opts;
+      window.webkit.messageHandlers.api.postMessage({
+        id:id, url:opts.url, method:'POST', headers:opts.headers, body:opts.body
+      });
+      return;
+    }
+    fetch(opts.url, { method:'POST', headers:opts.headers, body:opts.body }).then(function(res){
+      if(!res.ok || !res.body){
+        return res.text().then(function(t){ if(opts.onEnd) opts.onEnd(res.status, t || ('HTTP ' + res.status)); });
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      function pump(){
+        reader.read().then(function(r){
+          if(r.done){ if(opts.onEnd) opts.onEnd(200, ''); return; }
+          if(opts.onChunk) opts.onChunk(decoder.decode(r.value, {stream:true}));
+          pump();
+        }).catch(function(e){ if(opts.onEnd) opts.onEnd(0, String(e)); });
+      }
+      pump();
+    }).catch(function(e){ if(opts.onEnd) opts.onEnd(0, String(e && e.message || e)); });
+  }
+
+  function makeSse(onDelta, onDone){
+    var buf = '';
+    var full = '';
+    var sawSse = false;
+    return {
+      chunk: function(text){
+        buf += text;
+        var idx;
+        while((idx = buf.indexOf('\n')) >= 0){
+          var line = buf.slice(0, idx).replace(/\r$/,'');
+          buf = buf.slice(idx + 1);
+          if(!line || line.charAt(0) === ':' ) continue;
+          if(line.indexOf('data:') !== 0) continue;
+          sawSse = true;
+          var payload = line.slice(5).trim();
+          if(payload === '[DONE]'){ onDone(full); return; }
+          try{
+            var json = JSON.parse(payload);
+            var d = json.choices && json.choices[0] && (json.choices[0].delta || json.choices[0].message);
+            var piece = d && (d.content || '');
+            if(piece){ full += piece; onDelta(piece); }
+          }catch(e){}
+        }
+      },
+      end: function(status, err){
+        if(!sawSse && buf.trim()){
+          try{
+            var json = JSON.parse(buf.trim());
+            if(json.error){ onDone(full, (json.error.message || 'Request failed')); return; }
+            var c = json.choices && json.choices[0];
+            var text = c && c.message && c.message.content;
+            if(text){ full = text; onDelta(text); }
+            onDone(full); return;
+          }catch(e){}
+        }
+        if(status && status >= 400){ onDone(full, err || ('HTTP ' + status)); return; }
+        if(err && !full){ onDone(full, err); return; }
+        onDone(full);
+      }
+    };
+  }
+
+  /* ---------- chat ---------- */
+  function renderAll(){
+    var chat = current();
+    var msgs = el('messages');
+    msgs.innerHTML = '';
+    el('welcome').classList.toggle('hidden', chat.messages.length > 0);
+    chat.messages.forEach(function(m, idx){ msgs.appendChild(renderMessage(m, idx)); });
+    el('modelName').textContent = state.settings.model || 'Set up';
+    main().scrollTop = main().scrollHeight;
+    renderHistory();
+    save();
+  }
+
+  function main(){ return el('main'); }
+
+  function renderMessage(m, idx){
+    var node = document.createElement('div');
+    node.className = 'msg ' + (m.role === 'user' ? 'user' : 'ai');
+    node.dataset.idx = String(idx);
+
+    if(m.role !== 'user'){
+      var av = document.createElement('div');
+      av.className = 'av'; av.textContent = '✦';
+      node.appendChild(av);
+    }
+    var body = document.createElement('div');
+    body.className = 'body';
+
+    if(m.kind === 'image' && m.url){
+      var wrap = document.createElement('div');
+      wrap.className = 'imgwrap';
+      var img = document.createElement('img');
+      img.src = m.url; img.alt = m.prompt || 'generated image';
+      wrap.appendChild(img);
+      body.appendChild(wrap);
+      if(m.prompt){
+        var cap = document.createElement('div');
+        cap.className = 'text';
+        cap.innerHTML = md(m.prompt);
+        body.appendChild(cap);
+      }
+    } else if(m.error){
+      var err = document.createElement('div');
+      err.className = 'err'; err.textContent = m.error;
+      body.appendChild(err);
+    } else {
+      var t = document.createElement('div');
+      t.className = 'text';
+      t.innerHTML = (m.role === 'user') ? esc(m.content).replace(/\n/g,'<br>') : md(m.content);
+      body.appendChild(t);
+    }
+
+    if(m.role !== 'user'){
+      var acts = document.createElement('div');
+      acts.className = 'acts';
+      var copy = document.createElement('button');
+      copy.textContent = 'Copy';
+      copy.onclick = function(){
+        var text = m.content || '';
+        if(navigator.clipboard) navigator.clipboard.writeText(text).then(function(){ toast('Copied'); });
+        else { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Copied'); }
+      };
+      var re = document.createElement('button');
+      re.textContent = 'Regenerate';
+      re.onclick = function(){ regenerate(idx); };
+      acts.appendChild(copy); acts.appendChild(re);
+      body.appendChild(acts);
+    }
+
+    node.appendChild(body);
+    return node;
+  }
+
+  function scrollDown(){ var m = main(); m.scrollTop = m.scrollHeight; }
+
+  function setBusy(on){
+    busy = on;
+    el('send').disabled = on;
+    el('send').textContent = on ? '■' : '↑';
+  }
+
+  function sendPrompt(text){
+    text = (text || '').trim();
+    if(!text || busy) return;
+    if(!state.settings.apiKey){
+      toast('Add your AI key first');
+      openSettings();
+      return;
+    }
+    var chat = current();
+    chat.messages.push({ role:'user', content:text, ts:Date.now() });
+    if(chat.messages.length === 1){
+      chat.title = text.slice(0, 48) || 'New chat';
+      chat.ts = Date.now();
+    }
+    el('input').value = '';
+    autoGrow();
+    renderAll();
+    runAssistant(chat);
+  }
+
+  function buildMessages(chat, upto){
+    var list = chat.messages.slice(0, upto);
+    var sys = (state.settings.system || '').trim() || DEFAULT_SYSTEM;
+    var out = [{ role:'system', content:sys }];
+    list.forEach(function(m){
+      if(m.kind === 'image') return;
+      if(m.error) return;
+      if(!m.content) return;
+      out.push({ role:m.role, content:m.content });
+    });
+    return out;
+  }
+
+  function runAssistant(chat){
+    var settings = state.settings;
+    var url = settings.baseUrl.replace(/\/+$/,'') + '/chat/completions';
+    var placeholder = { role:'assistant', content:'', ts:Date.now(), streaming:true };
+    chat.messages.push(placeholder);
+    renderAll();
+
+    var node = el('messages').lastChild;
+    var textEl = node && node.querySelector('.text');
+    if(textEl) textEl.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+
+    var acc = '';
+    var raf = null;
+    function paint(){
+      if(raf) return;
+      raf = requestAnimationFrame(function(){
+        raf = null;
+        if(!textEl) return;
+        textEl.innerHTML = md(acc);
+        scrollDown();
+      });
+    }
+
+    var payload = JSON.stringify({
+      model: settings.model,
+      messages: buildMessages(chat, chat.messages.length - 1),
+      stream: true,
+      temperature: 0.8
+    });
+
+    var sse = makeSse(function(piece){
+      acc += piece; paint();
+    }, function(full, err){
+      placeholder.streaming = false;
+      if(err){
+        if(!full){
+          chat.messages.pop();
+          chat.messages.push({ role:'assistant', error:friendlyError(err), ts:Date.now() });
+        } else {
+          placeholder.content = full;
+          placeholder.error = friendlyError(err);
+        }
+      } else {
+        placeholder.content = full || acc || '…';
+      }
+      setBusy(false);
+      renderAll();
+    });
+
+    setBusy(true);
+    request({
+      url:url,
+      headers:{
+        'Content-Type':'application/json',
+        'Authorization':'Bearer ' + settings.apiKey
+      },
+      body:payload,
+      onChunk:function(t){ sse.chunk(t); },
+      onEnd:function(status, err){ sse.end(status, err); }
+    });
+  }
+
+  function friendlyError(raw){
+    var text = String(raw || 'Something went wrong.');
+    if(/401|invalid.*key|unauthor/i.test(text)) return 'That API key was rejected (401). Open Settings and check the key for the selected provider.';
+    if(/404/.test(text)) return 'The model or endpoint was not found (404). Check the model name in Settings.\n\n' + text.slice(0,300);
+    if(/429/.test(text)) return 'Rate limit reached (429). Wait a moment or use another model.\n\n' + text.slice(0,200);
+    if(/CORS|Failed to fetch|Load failed/i.test(text)) return 'The request was blocked. Check the base URL in Settings.\n\n' + text.slice(0,200);
+    return text.slice(0, 600);
+  }
+
+  function regenerate(idx){
+    if(busy) return;
+    var chat = current();
+    var m = chat.messages[idx];
+    if(!m) return;
+    // drop this assistant message and everything after it
+    chat.messages = chat.messages.slice(0, idx);
+    if(!chat.messages.length) return;
+    renderAll();
+    runAssistant(chat);
+  }
+
+  /* ---------- images ---------- */
+  function generateImage(){
+    var prompt = el('imagePrompt').value.trim();
+    if(!prompt) return;
+    var s = state.settings;
+    if(!s.apiKey){ toast('Add your AI key first'); return; }
+    var out = el('imageResult');
+    out.innerHTML = '<div class="status ok">Generating…</div>';
+    var url = s.baseUrl.replace(/\/+$/,'') + '/images/generations';
+    var body = JSON.stringify({ model:s.imageModel || 'grok-2-image-1212', prompt:prompt, n:1, response_format:'b64_json' });
+    request({
+      url:url,
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + s.apiKey },
+      body:body,
+      onChunk:function(t){ out._raw = (out._raw || '') + t; },
+      onEnd:function(status, err){
+        var raw = out._raw || ''; out._raw = '';
+        var data = null;
+        try{ data = JSON.parse(raw); }catch(e){}
+        if(data && data.data && data.data[0]){
+          var item = data.data[0];
+          var src = item.b64_json ? ('data:image/png;base64,' + item.b64_json) : item.url;
+          if(src){
+            out.innerHTML = '<div class="imgwrap"><img src="' + src + '" alt="generated"></div>';
+            var chat = current();
+            chat.messages.push({ role:'assistant', kind:'image', url:src, prompt:prompt, ts:Date.now() });
+            if(chat.messages.length === 1) chat.title = 'Image: ' + prompt.slice(0,36);
+            save();
+            toast('Image added to chat');
+            return;
+          }
+        }
+        var msg = (data && data.error && data.error.message) || raw || err || 'Image generation failed';
+        out.innerHTML = '<div class="err"></div>';
+        out.firstChild.textContent = String(msg).slice(0,500);
+      }
+    });
+  }
+
+  /* ---------- settings ---------- */
+  function openSettings(){
+    var s = state.settings;
+    el('baseUrl').value = s.baseUrl;
+    el('apiKey').value = s.apiKey;
+    el('model').value = s.model;
+    el('system').value = s.system || '';
+    el('imageModel').value = s.imageModel || '';
+    paintProviders(s.provider);
+    updateKeyHint();
+    el('settingsSheet').classList.add('open');
+  }
+
+  function paintProviders(active){
+    Array.prototype.forEach.call(el('providers').children, function(b){
+      b.classList.toggle('on', b.dataset.prov === active);
+    });
+  }
+
+  function updateKeyHint(){
+    var p = state.settings.provider;
+    var meta = PROVIDERS[p] || PROVIDERS.custom;
+    var hint = el('keyHint');
+    if(meta.keys){
+      hint.innerHTML = 'Get a key at <a href="' + meta.keys + '" target="_blank" rel="noreferrer">' + meta.keys.replace('https://','') + '</a>. Stored only on this device.';
+    } else {
+      hint.textContent = 'Any OpenAI-compatible endpoint works, e.g. https://your-host/v1';
+    }
+  }
+
+  function pickProvider(p){
+    var meta = PROVIDERS[p];
+    if(!meta) return;
+    state.settings.provider = p;
+    if(p !== 'custom'){
+      el('baseUrl').value = meta.base;
+      el('model').value = meta.model;
+      if(meta.image) el('imageModel').value = meta.image;
+    }
+    paintProviders(p);
+    updateKeyHint();
+  }
+
+  function saveSettings(){
+    state.settings.baseUrl = el('baseUrl').value.trim() || PROVIDERS.xai.base;
+    state.settings.apiKey = el('apiKey').value.trim();
+    state.settings.model = el('model').value.trim() || PROVIDERS.xai.model;
+    state.settings.system = el('system').value;
+    state.settings.imageModel = el('imageModel').value.trim();
+    save();
+    el('modelName').textContent = state.settings.model;
+    closeSheet('settingsSheet');
+    toast('Saved');
+    if(!state.settings.apiKey) el('welcomeSub').textContent = 'Add your AI key once and chat with Grok-style answers on this iPhone.';
+  }
+
+  function testConnection(){
+    var status = el('testStatus');
+    status.className = 'status ok';
+    status.textContent = 'Testing…';
+    status.classList.remove('hidden');
+    var base = el('baseUrl').value.trim().replace(/\/+$/,'');
+    var key = el('apiKey').value.trim();
+    request({
+      url: base + '/models',
+      headers:{ 'Authorization':'Bearer ' + key },
+      body: '{}',
+      onChunk:function(){},
+      onEnd:function(code, err){
+        if(code === 200){
+          status.className = 'status ok';
+          status.textContent = 'Connected. Key accepted.';
+        } else {
+          status.className = 'status bad';
+          status.textContent = 'Could not connect (' + (code || 'network') + '). ' + String(err || '').slice(0, 220);
+        }
+      }
+    });
+  }
+
+  /* ---------- sheets / history ---------- */
+  function openSheet(id){ el(id).classList.add('open'); }
+  function closeSheet(id){ el(id).classList.remove('open'); }
+
+  function renderHistory(){
+    var list = el('histList');
+    if(!list) return;
+    list.innerHTML = '';
+    var chats = state.chats.slice().sort(function(a,b){ return (b.ts||0) - (a.ts||0); });
+    if(!chats.length){
+      list.innerHTML = '<li><div class="t"><b>No chats yet</b><span>Start one from the message box</span></div></li>';
+      return;
+    }
+    chats.forEach(function(c){
+      var li = document.createElement('li');
+      var t = document.createElement('div');
+      t.className = 't';
+      var b = document.createElement('b'); b.textContent = c.title || 'New chat';
+      var s = document.createElement('span');
+      s.textContent = new Date(c.ts || Date.now()).toLocaleDateString() + ' · ' + c.messages.length + ' messages';
+      t.appendChild(b); t.appendChild(s);
+      var x = document.createElement('button');
+      x.className = 'x'; x.textContent = '✕';
+      x.onclick = function(ev){ ev.stopPropagation(); deleteChat(c.id); };
+      li.appendChild(t); li.appendChild(x);
+      li.onclick = function(){ state.currentId = c.id; renderAll(); closeSheet('histSheet'); };
+      list.appendChild(li);
+    });
+  }
+
+  function deleteChat(id){
+    state.chats = state.chats.filter(function(c){ return c.id !== id; });
+    if(state.currentId === id) state.currentId = null;
+    renderAll();
+  }
+
+  function newChat(){
+    var c = { id:uid(), title:'New chat', ts:Date.now(), messages:[] };
+    state.chats.unshift(c);
+    state.currentId = c.id;
+    renderAll();
+    closeSheet('histSheet');
+    el('input').focus();
+  }
+
+  /* ---------- input ---------- */
+  function autoGrow(){
+    var ta = el('input');
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 150) + 'px';
+  }
+
+  el('form').addEventListener('submit', function(e){
+    e.preventDefault();
+    if(busy){ toast('Still answering…'); return; }
+    sendPrompt(el('input').value);
+  });
+  el('input').addEventListener('input', autoGrow);
+  el('input').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.innerWidth > 700){
+      e.preventDefault(); sendPrompt(el('input').value);
+    }
+  });
+
+  el('modelChip').onclick = openSettings;
+  el('histBtn').onclick = function(){ renderHistory(); openSheet('histSheet'); };
+  el('imgBtn').onclick = function(){ el('imageResult').innerHTML=''; openSheet('imageSheet'); };
+  el('newChatBtn').onclick = newChat;
+  el('saveBtn').onclick = saveSettings;
+  el('testBtn').onclick = testConnection;
+  el('genImageBtn').onclick = generateImage;
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function(b){
+    b.onclick = function(){ closeSheet(b.dataset.close); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.chip-btn'), function(b){
+    b.onclick = function(){ sendPrompt(b.dataset.p); };
+  });
+  Array.prototype.forEach.call(el('providers').children, function(b){
+    b.onclick = function(){ pickProvider(b.dataset.prov); };
+  });
+
+  el('welcomeSub').textContent = state.settings.apiKey
+    ? 'Your key is set. Ask anything — Grok-style, right on this iPhone.'
+    : 'Add your AI key once and chat with Grok-style answers on this iPhone.';
+
+  renderAll();
+  if(!state.settings.apiKey){
+    setTimeout(function(){ if(!state.settings.apiKey) openSettings(); }, 450);
+  }
+})();
+</script>
+</body>
+</html>
