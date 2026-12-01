@@ -24,8 +24,14 @@ targets:
         excludes:
           - "Info.plist"
           - "index.html"
-    resources:
       - path: GrokChat/index.html
+        buildPhase: resources
+    postBuildScripts:
+      - name: Bundle web UI
+        script: |
+          mkdir -p "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          cp "$SRCROOT/GrokChat/index.html" "$BUILT_PRODUCTS_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/index.html"
+        basedOnDependencyAnalysis: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bobbymedia.grokchat
